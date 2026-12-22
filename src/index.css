@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-royal-950: #0B1936;
+  --color-royal-900: #102A5C;
+  --color-royal-800: #1E3A8A;
+  --color-royal-700: #1D4ED8;
+  --color-royal-600: #2563EB;
+  --color-royal-500: #3B82F6;
+  --color-royal-100: #DBEAFE;
+  --color-royal-50: #EFF6FF;
+
+  --color-silver-50: #F8FAFC;
+  --color-silver-100: #F1F5F9;
+  --color-silver-200: #E2E8F0;
+  --color-silver-300: #CBD5E1;
+  --color-silver-400: #94A3B8;
+  --color-silver-500: #64748B;
+  --color-silver-700: #334155;
+  --color-silver-900: #0F172A;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-silver-50);
+    color: var(--color-silver-900);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

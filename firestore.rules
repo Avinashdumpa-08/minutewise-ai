@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all access by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOutputLanguage(lang) {
+      return lang is string && lang in [
+        'English', 'Telugu', 'Hindi', 'Tamil', 'Kannada', 'Malayalam',
+        'Bengali', 'Marathi', 'Spanish', 'French', 'German', 'Japanese', 'Chinese'
+      ];
+    }
+
+    function isValidStringList(items, maxLen) {
+      return items is list && items.size() <= maxLen &&
+        (items.size() == 0 || (items[0] is string && items[0].size() <= 1000));
+    }
+
+    function isValidActionItems(items) {
+      return items is list && items.size() <= 30 &&
+        (items.size() == 0 || (
+          items[0] is map &&
+          items[0].keys().hasAll(['id', 'description', 'assignedTo', 'deadline', 'priority', 'status']) &&
+          items[0].keys().hasOnly([
+            'id', 'description', 'assignedTo', 'deadline', 'priority', 'status',
+            'sourceSentence', 'confirmed'
+          ]) &&
+          items[0].id is string && items[0].id.size() >= 1 && items[0].id.size() <= 128 &&
+          items[0].description is string && items[0].description.size() <= 1000 &&
+          items[0].assignedTo is string && items[0].assignedTo.size() <= 120 &&
+          items[0].deadline is string && items[0].deadline.size() <= 80 &&
+          items[0].priority in ['High', 'Medium', 'Low'] &&
+          items[0].status in ['Pending', 'In Progress', 'Completed'] &&
+          (!('sourceSentence' in items[0]) || (items[0].sourceSentence is string && items[0].sourceSentence.size() <= 500)) &&
+          (!('confirmed' in items[0]) || items[0].confirmed is bool)
+        ));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'preferredOutputLanguage', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+        data.email is string && data.email.size() <= 254 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        (!('preferredOutputLanguage' in data) || isValidOutputLanguage(data.preferredOutputLanguage)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMeeting(data, meetingId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'meetingDate', 'duration', 'participants',
+          'mainTopic', 'detectedLanguage', 'outputLanguage', 'shortSummary',
+          'transcript', 'discussionPoints', 'keyDecisions', 'unresolvedQuestions',
+          'importantDates', 'actionItems', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'meetingDate', 'duration', 'participants',
+          'mainTopic', 'detectedLanguage', 'outputLanguage', 'shortSummary',
+          'transcript', 'discussionPoints', 'keyDecisions', 'unresolvedQuestions',
+          'importantDates', 'actionItems', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == meetingId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.meetingDate is string && data.meetingDate.size() <= 60 &&
+        data.duration is string && data.duration.size() <= 60 &&
+        data.participants is string && data.participants.size() <= 1000 &&
+        data.mainTopic is string && data.mainTopic.size() <= 500 &&
+        data.detectedLanguage is string && data.detectedLanguage.size() <= 40 &&
+        isValidOutputLanguage(data.outputLanguage) &&
+        data.shortSummary is string && data.shortSummary.size() <= 10000 &&
+        data.transcript is string && data.transcript.size() <= 120000 &&
+        isValidStringList(data.discussionPoints, 30) &&
+        isValidStringList(data.keyDecisions, 30) &&
+        isValidStringList(data.unresolvedQuestions, 30) &&
+        isValidStringList(data.importantDates, 30) &&
+        isValidActionItems(data.actionItems) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredOutputLanguage', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /meetings/{meetingId} {
+      allow get: if isVerifiedUser() && isValidId(meetingId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(meetingId) &&
+        isValidMeeting(incoming(), meetingId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(meetingId) &&
+        existing().ownerId == request.auth.uid &&
+        isValidMeeting(incoming(), meetingId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'meetingDate', 'duration', 'participants', 'mainTopic',
+          'outputLanguage', 'shortSummary', 'discussionPoints', 'keyDecisions',
+          'unresolvedQuestions', 'importantDates', 'actionItems', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(meetingId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

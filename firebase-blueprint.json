@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "preferredOutputLanguage": {
+          "type": "string",
+          "enum": [
+            "English",
+            "Telugu",
+            "Hindi",
+            "Tamil",
+            "Kannada",
+            "Malayalam",
+            "Bengali",
+            "Marathi",
+            "Spanish",
+            "French",
+            "German",
+            "Japanese",
+            "Chinese"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "MeetingRecord": {
+      "title": "MeetingRecord",
+      "description": "Saved meeting transcript, multilingual summary, decisions, dates, and action items owned by a single user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "meetingDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "participants": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "mainTopic": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "detectedLanguage": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "outputLanguage": {
+          "type": "string",
+          "enum": [
+            "English",
+            "Telugu",
+            "Hindi",
+            "Tamil",
+            "Kannada",
+            "Malayalam",
+            "Bengali",
+            "Marathi",
+            "Spanish",
+            "French",
+            "German",
+            "Japanese",
+            "Chinese"
+          ]
+        },
+        "shortSummary": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "transcript": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "discussionPoints": {
+          "type": "array",
+          "description": "Up to 30 concise discussion point strings."
+        },
+        "keyDecisions": {
+          "type": "array",
+          "description": "Up to 30 confirmed decision strings."
+        },
+        "unresolvedQuestions": {
+          "type": "array",
+          "description": "Up to 30 open question strings."
+        },
+        "importantDates": {
+          "type": "array",
+          "description": "Up to 30 important date strings."
+        },
+        "actionItems": {
+          "type": "array",
+          "description": "Up to 30 structured action item objects (id, description, assignedTo, deadline, priority, status, optional sourceSentence max 500 chars, optional confirmed boolean)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "detectedLanguage",
+        "outputLanguage",
+        "shortSummary",
+        "transcript",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user preferences and profile isolated to request.auth.uid == userId."
+    },
+    "/meetings/{meetingId}": {
+      "schema": { "$ref": "MeetingRecord" },
+      "description": "Meeting transcripts, summaries, and action items owned by resource.data.ownerId."
+    }
+  }
+}

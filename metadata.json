@@ -1,0 +1,6 @@
+{
+  "name": "MINUTEWISE AI",
+  "description": "Multilingual meeting audio transcription, structured summarization, action item tracking, recap drafting, and grounded Q&A workspace.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
